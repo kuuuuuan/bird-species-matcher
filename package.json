@@ -1,0 +1,43 @@
+{
+  "name": "bird-species-matcher",
+  "private": true,
+  "version": "2.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch:taicol": "node --import tsx scripts/fetch-taicol.ts",
+    "fetch:media": "node --import tsx scripts/fetch-media.ts",
+    "export": "node --import tsx scripts/export-results.ts",
+    "pipeline": "npm run prepare:data && npm run fetch:taicol && npm run fetch:official && npm run enrich:official && npm run pipeline:enrich",
+    "enrich:official": "node --import tsx scripts/enrich-official.ts",
+    "fetch:official": "node --import tsx scripts/fetch-official.ts",
+    "export:review": "npm run export",
+    "prepare:data": "node --import tsx scripts/prepare-data.ts",
+    "fetch:taieol": "node --import tsx scripts/fetch-taieol.ts",
+    "crawl:moa": "node --import tsx scripts/crawl-moa.ts",
+    "fetch:tbia": "node --import tsx scripts/fetch-tbia.ts",
+    "merge:automatic": "node --import tsx scripts/merge-automatic.ts",
+    "pipeline:enrich": "node --import tsx scripts/pipeline-enrich.ts"
+  },
+  "dependencies": {
+    "csv-parse": "^5.6.0",
+    "csv-stringify": "^6.6.0",
+    "iconv-lite": "^0.7.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.4",
+    "vitest": "^4.0.15"
+  }
+}

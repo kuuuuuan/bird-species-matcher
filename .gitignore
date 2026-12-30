@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.tmp
+# Keep survey inputs, caches, and generated review data local.
+data/
+public/data/
+bird-species-matcher.zip
