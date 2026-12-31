@@ -1,4 +1,6 @@
-# 從 CSV 到鳥種審核的完整工作流程｜v2.2.0
+# 從 CSV 到鳥種審核的完整工作流程｜v2.3.0
+
+**新版資料來源、指令與實測狀態以 [UPGRADE-v2.3.md](UPGRADE-v2.3.md) 為準。** 新增 TWBF、AVONET、EltonTraits 及 coverage；完整 pipeline 自動串接。生態單獨更新請使用 upgrade 所列指令。
 
 ## 0. 先確定目的
 
@@ -51,7 +53,7 @@ npm run export
 |---|---|---|
 | 農業部來源 | data/automatic/moa-report.csv | automatic_rules 可用；needs_review 代表來源學名／中文名未充分核對；no_source 缺來源；error 請檢查 HTML／網路 |
 | TBIA API | data/automatic/tbia-report.csv | ready／link_only 為有來源；bounded 僅查到分頁上限；error／not_checked 非零結果 |
-| 農業部結果 | data/automatic/moa-profiles.json | 只採 api_names_v1、自動規則且候選 ID／學名一致的結果 |
+| 農業部結果 | data/automatic/moa-profiles.json | 採 api_names_v1/v2、自動規則且候選 ID／學名一致的結果 |
 | TBIA 結果 | data/automatic/tbia-media.json | 媒體類型、來源、授權、查詢狀態 |
 | 國際媒體 | data/api-cache/commons-media.json | API 結果快取與來源；console 分開統計各來源 |
 | 網站整合 | public/data/birds.json | 候選、分類、MOA 生態及媒體；無值不編造 |

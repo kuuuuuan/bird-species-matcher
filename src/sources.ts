@@ -2,7 +2,7 @@
  * Resolves display provenance from existing media URLs and API source fields.
  * No taxa, descriptions, or media are supplied manually by this module.
  */
-import type { Candidate, MediaAsset } from "./types";
+import type { Candidate, MediaAsset, EcologyField } from "./types";
 
 export interface Source {
   label: string;
@@ -19,10 +19,18 @@ export const groupSource = (c: Candidate): Source => ({
   label: "專案分類規則（依 TaiCOL 目、科）",
   url: c.sourceUrl,
 });
-export const ecologySource = (c: Candidate): Source => ({
-  label: "農業部鳥類圖鑑 · 爬蟲＋規則",
-  url: c.ecology?.sourceUrl,
-});
+export const ecologySource = (
+  c: Candidate,
+  field?: EcologyField | "description" | "soundLinks",
+): Source => {
+  const v = field ? c.ecology?.fieldSources?.[field] : undefined;
+  return v
+    ? { label: v.sourceName, url: v.sourceUrl }
+    : {
+        label: c.ecology?.sourceName || "生態資料來源",
+        url: c.ecology?.sourceUrl,
+      };
+};
 export function mediaProvider(asset: MediaAsset | undefined): string {
   if (!asset) return "";
   for (const value of [asset.pageUrl, asset.url]) {

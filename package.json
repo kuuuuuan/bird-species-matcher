@@ -1,7 +1,7 @@
 {
   "name": "bird-species-matcher",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,11 @@
     "crawl:moa": "node --import tsx scripts/crawl-moa.ts",
     "fetch:tbia": "node --import tsx scripts/fetch-tbia.ts",
     "merge:automatic": "node --import tsx scripts/merge-automatic.ts",
-    "pipeline:enrich": "node --import tsx scripts/pipeline-enrich.ts"
+    "pipeline:enrich": "node --import tsx scripts/pipeline-enrich.ts",
+    "fetch:twbf": "node --import tsx scripts/fetch-reference.ts --source=twbf",
+    "fetch:avonet": "node --import tsx scripts/fetch-reference.ts --source=avonet",
+    "fetch:elton": "node --import tsx scripts/fetch-reference.ts --source=elton",
+    "report:coverage": "node --import tsx scripts/report-coverage.ts"
   },
   "dependencies": {
     "csv-parse": "^5.6.0",

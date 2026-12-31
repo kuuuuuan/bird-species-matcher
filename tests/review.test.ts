@@ -10,7 +10,7 @@ import {
   reviewTable,
   printHtml,
 } from "../src/export";
-import { filterOptions } from "../src/ecology";
+import { FILTER_LABELS, filterOptions } from "../src/ecology";
 import { imageChoice, audioChoice } from "../src/sources";
 import type {
   BirdItem,
@@ -124,6 +124,9 @@ describe("Review scopes and missing data", () => {
     expect(filterOptions([c]).abundance).toEqual([]);
     expect(filterOptions([c]).endemic).toEqual([]);
     expect(filterOptions([c]).sound).toEqual([]);
+  });
+  it("labels abundance without a literature suffix", () => {
+    expect(FILTER_LABELS.abundance).toBe("在臺常見程度");
   });
   it("identifies actual media source instead of assigning all media to Commons", () => {
     const asset: MediaAsset = {

@@ -14,11 +14,15 @@ const stages: {
   結束碼: number | null;
 }[] = [];
 for (const script of [
+  "fetch:twbf",
   "crawl:moa",
+  "fetch:avonet",
+  "fetch:elton",
   "fetch:tbia",
   "fetch:media",
   "merge:automatic",
   "export",
+  "report:coverage",
 ]) {
   const start = Date.now();
   const r = spawnSync(

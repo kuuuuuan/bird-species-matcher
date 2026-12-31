@@ -18,6 +18,8 @@ import type {
   MediaAsset,
 } from "../src/types";
 export const root = resolve(import.meta.dirname, "..");
+import { mergeEcology } from "../src/merge-ecology";
+import type { ReferenceResult, ReferenceSource } from "../src/reference-traits";
 export const argumentsOf = (name: string) =>
   process.argv
     .find((a) => a.startsWith("--" + name + "="))
@@ -47,7 +49,7 @@ export const candidates = () => [
   ).values(),
 ];
 export interface MoaResult {
-  matchPolicy: "api_names_v1";
+  matchPolicy: "api_names_v1" | "api_names_v2";
   scientificName: string;
   status: string;
   reason: string;
@@ -82,6 +84,15 @@ export function mergeAutomatic() {
   const d = dataset(),
     m = read<Record<string, MoaResult>>("data/automatic/moa-profiles.json", {}),
     t = read<Record<string, TbiaResult>>("data/automatic/tbia-media.json", {});
+  const references = Object.fromEntries(
+    (["twbf", "avonet", "elton"] as ReferenceSource[]).map((key) => [
+      key,
+      read<{ records: Record<string, ReferenceResult> }>(
+        "data/automatic/" + key + "-traits.json",
+        { records: {} },
+      ).records,
+    ]),
+  ) as Record<ReferenceSource, Record<string, ReferenceResult>>;
   for (const i of d.items)
     for (const c of i.candidates) {
       // Remove legacy manually curated data.
@@ -94,17 +105,23 @@ export function mergeAutomatic() {
 
       const valid =
         a?.scientificName === c.scientificName &&
-        a.matchPolicy === "api_names_v1";
+        ["api_names_v1", "api_names_v2"].includes(a.matchPolicy);
 
       c.moaStatus = valid ? a.status : "not_checked";
 
-      if (
+      const moa =
         valid &&
         a.status === "automatic_rules" &&
         a.profile?.method === "automatic_rules"
-      ) {
-        c.ecology = a.profile;
-      }
+          ? a.profile
+          : undefined;
+      const refs = Object.fromEntries(
+        Object.entries(references).flatMap(([key, records]) => {
+          const r = records[c.taxonId];
+          return r?.scientificName === c.scientificName ? [[key, r]] : [];
+        }),
+      );
+      c.ecology = mergeEcology(moa, refs);
       const b = t[c.taxonId];
       c.tbiaStatus =
         b?.scientificName === c.scientificName ? b.status : "not_checked";

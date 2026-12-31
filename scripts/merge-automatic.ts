@@ -18,7 +18,34 @@ const host = (url: string | undefined, domain: string) => {
 console.table(
   [
     ["TaiCOL", all.filter((c) => c.taxon).length],
-    ["MOA 生態", all.filter((c) => c.ecology).length],
+    [
+      "MOA 成功擷取",
+      all.filter((c) => c.moaStatus === "automatic_rules").length,
+    ],
+    [
+      "TWBF 已採用",
+      all.filter((c) =>
+        Object.values(c.ecology?.fieldSources ?? {}).some((v) =>
+          v.sourceName.includes("臺灣鳥類名錄"),
+        ),
+      ).length,
+    ],
+    [
+      "AVONET 已採用",
+      all.filter((c) =>
+        Object.values(c.ecology?.fieldSources ?? {}).some((v) =>
+          v.sourceName.includes("AVONET"),
+        ),
+      ).length,
+    ],
+    [
+      "EltonTraits 已採用",
+      all.filter((c) =>
+        Object.values(c.ecology?.fieldSources ?? {}).some((v) =>
+          v.sourceName.includes("EltonTraits"),
+        ),
+      ).length,
+    ],
     [
       "TBIA 圖片連結",
       all.filter((c) => c.tbiaMedia?.some((m) => m.kind === "image")).length,

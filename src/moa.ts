@@ -4,6 +4,14 @@
  * ecological information using conservative rule-based methods.
  */
 import type { Candidate, EcologyProfile } from "./types";
+import {
+  chineseNames,
+  normalizeZh,
+  scientificKey,
+  binomial,
+  matchIdentity,
+  type IdentityScope,
+} from "./identity";
 export const MOA_BASE = "https://kmweb.moa.gov.tw";
 export const moaPage = (id: string) =>
   MOA_BASE +
@@ -27,13 +35,12 @@ export interface MoaPage extends MoaEntry {
   retrievedAt: string;
 }
 
-export type MatchScope = "exact" | "species_reference";
+export type MatchScope = IdentityScope;
 export interface MoaMatch {
   entry: MoaEntry;
   scope: MatchScope;
 }
-export const normalizeZh = (s: string) =>
-  s.replace(/臺/g, "台").replace(/\s+/g, "").trim();
+export { normalizeZh, scientificKey } from "./identity";
 
 function entity(s: string): string {
   return s.replace(
@@ -76,13 +83,6 @@ function attr(s: string, key: string) {
     )?.[1] ?? "",
   );
 }
-export function scientificKey(name: string): string {
-  const m = name
-    .trim()
-    .match(/^([A-Z][a-z]+)\s+([a-z][a-z-]+)(?:\s+([a-z][a-z-]+))?/);
-  return m ? m.slice(1).filter(Boolean).join(" ") : "";
-}
-const bin = (s: string) => scientificKey(s).split(" ").slice(0, 2).join(" ");
 export function parseMoaIndex(html: string): MoaEntry[] {
   const result = new Map<string, MoaEntry>();
   for (const m of html.matchAll(/<a\b([^>]+)>([\s\S]*?)<\/a>/gi)) {
@@ -131,7 +131,7 @@ export function parseMoaPage(
   if (
     !scientificKey(scientific) ||
     scientificKey(scientific) !== scientificKey(e.scientific) ||
-    !sections.get("棲地與習性")
+    !["棲地與習性", "形態特徵", "遷留型態"].some((k) => sections.get(k))
   )
     throw Error("頁面學名與圖鑑索引不一致，或生態欄位缺失；不可當有效資料");
   const audio = td("tdA5"),
@@ -164,69 +164,27 @@ export function matchMoa(
   review: MoaEntry[];
   reason: string;
 } {
-  const sci = scientificKey(c.scientificName);
-
-  if (!sci) {
+  const names = chineseNames(c);
+  const scored = index
+    .flatMap((entry) => {
+      const hit = matchIdentity(c, entry.scientific, entry.name, true);
+      return hit ? [{ entry, ...hit }] : [];
+    })
+    .sort((a, b) => b.score - a.score);
+  const best = scored[0];
+  if (best && scored.filter((x) => x.score === best.score).length === 1)
     return {
+      match: { entry: best.entry, scope: best.scope },
       review: [],
-      reason: "候選學名無效",
+      reason: best.reason,
     };
-  }
-
-  const names = [
-    c.commonName,
-    c.taxon?.officialName ?? "",
-    ...(c.taxon?.alternativeNames ?? "").split(/[、,，;；|]/),
-  ]
-    .map(normalizeZh)
-    .filter(Boolean);
-
-  // Exact scientific and Chinese-name matching.
-  const same = index.filter((e) => scientificKey(e.scientific) === sci);
-
-  if (same.length === 1 && names.includes(normalizeZh(same[0].name))) {
-    return {
-      match: {
-        entry: same[0],
-        scope: "exact",
-      },
-      review: [],
-      reason: "學名與中文名一致",
-    };
-  }
-
-  if (same.length) {
-    return {
-      review: same,
-      reason: "學名相同但名稱衝突或多頁",
-    };
-  }
-
-  // Species-level reference for subspecies.
-  const higher = index.filter(
-    (e) =>
-      c.rank === "Subspecies" &&
-      scientificKey(e.scientific) === bin(sci) &&
-      scientificKey(e.scientific).split(" ").length === 2,
-  );
-
-  if (higher.length === 1 && names.includes(normalizeZh(higher[0].name))) {
-    return {
-      match: {
-        entry: higher[0],
-        scope: "species_reference",
-      },
-      review: [],
-      reason: "同種但非指定亞種",
-    };
-  }
-
   return {
     review: index.filter(
       (e) =>
-        names.includes(normalizeZh(e.name)) || bin(e.scientific) === bin(sci),
+        names.includes(normalizeZh(e.name)) ||
+        binomial(e.scientific) === binomial(c.scientificName),
     ),
-    reason: "無唯一可信學名與中文名比對",
+    reason: best ? "多個同等可信來源，待確認" : "沒有可驗證的學名關係",
   };
 }
 
@@ -237,7 +195,7 @@ const habRules: Rule[] = [
   ["淺水區、水田與魚塭", /水田|魚塭|養殖池|淺水/],
   [
     "湖泊、沼澤與溪流",
-    /湖泊|湖邊|湖畔|沼澤|溪流|溪澗|溪谷|池塘|河川|河邊|水庫|水域|濕地/,
+    /湖泊|湖邊|湖畔|沼澤|溪流|溪澗|溪谷|池塘|河川|河邊|水庫|水域|濕地|河流|埤塘/,
   ],
   ["海岸與外海", /海岸|海邊|外海|沿海|近海|離岸/],
   [
@@ -247,7 +205,7 @@ const habRules: Rule[] = [
   ["聚落與公園綠地", /都市|城鎮|市區|公園|聚落|住家|庭園|校園|村落|建築物/],
   [
     "森林與山區",
-    /森林|樹林|林地|山區|山地|山坡|林緣|闊葉林|針葉林|次生林|灌叢|灌木叢|竹林|林下|林底|林冠|林間|闊葉樹/,
+    /森林|樹林|林地|山區|山地|山坡|林緣|闊葉林|針葉林|次生林|灌叢|灌木叢|竹林|叢藪|樹叢|林下|林底|林冠|林間|闊葉樹/,
   ],
 ];
 const dietRules: Rule[] = [
@@ -265,11 +223,11 @@ const dietRules: Rule[] = [
 const behaviorRules: Rule[] = [
   ["單獨活動", /單獨|獨自/],
   ["成對活動", /成對|兩隻/],
-  ["群體活動", /成群|小群|群居|群體活動|結群/],
+  ["群體活動", /成群|小群|集群|成大群|群居|群體活動|結群|成群結隊/],
   ["混群", /混群|混合鳥群|混合群|混棲|混雜於其他/],
   ["地面活動", /地面活動|地面上覓食|地面覓食|地上活動|地面行走/],
-  ["樹冠活動", /樹冠|樹梢/],
-  ["林下活動", /林下|森林底層|樹林底層|林底|灌叢底層/],
+  ["樹冠活動", /樹冠|樹梢|樹頂/],
+  ["林下活動", /林下|森林底層|樹林底層|林底|灌叢底層|叢藪底層|樹林底層/],
   ["樹洞築巢", /樹洞.{0,10}(?:築巢|營巢)|(?:築巢|營巢).{0,10}樹洞/],
   ["領域性", /領域性|護域|領域行為/],
   ["盤旋飛行", /盤旋/],
@@ -289,7 +247,7 @@ function extractDiet(text: string): string[] {
     .split(/[。；;\n]/)
     .filter(
       (s) =>
-        /(?:以.{0,70}為食|食性|食物|主食|吃食|捕食|捕捉|取食|採食|攝食|啄食|食用)/.test(
+        /(?:以.{0,70}為食|食性|食物|主食|吃食|捕食|捕捉|取食|採食|攝食|啄食|食用|覓食|喜食|愛吃|取啄|獵食|食[用物性])/.test(
           s,
         ) &&
         !neg.test(s) &&
@@ -303,7 +261,7 @@ function elevation(text: string): string[] {
     ["中海拔", /中海拔|中高海拔|中低海拔|中山帶/],
     ["高海拔", /高海拔|高山帶/],
   ]);
-  const src = text.replace(/(\d),(?=\d{3}\b)/g, "$1");
+  const src = text.replace(/(\d)[,，](?=\d{3})/g, "$1");
   for (const m of src.matchAll(
     /(?:海拔\s*)?(\d{2,4})\s*(?:至|到|[–—~～－-])\s*(\d{2,4})\s*(?:公尺|米|m\b)/gi,
   )) {
@@ -342,7 +300,13 @@ function taiwanStatus(s: string): { abundance: string[]; residency: string[] } {
   for (const sentence of s.split(/[。；\n]/)) {
     if (!/臺灣|台灣|本島|全臺|全台/.test(sentence)) continue;
     for (const clause of sentence.split(/，|,/)) {
-      if (!/臺灣|台灣|本島|全臺|全台/.test(clause)) continue;
+      if (
+        !/臺灣|台灣|本島|全臺|全台/.test(clause) &&
+        /中國|日本|韓國|亞洲|歐洲|非洲|美洲|香港|金門|馬祖|東沙|菲律賓|印度|澳洲|全球/.test(
+          clause,
+        )
+      )
+        continue;
       if (/尚無|不確定|未知|可能|推測|曾為|過去|早年/.test(clause)) continue;
       if (/不普遍|不常見|不甚普遍|數量較少/.test(clause))
         abundance.push("不普遍");
@@ -369,11 +333,15 @@ export function deriveMoaEcology(
     behavior = ruleTags(h + "。" + r, behaviorRules);
   // Rarity and residency may differ across subspecies or old taxonomic concepts. Do not transfer them.
   const status =
-    scope === "exact" ? taiwanStatus(r) : { abundance: [], residency: [] };
+    scope === "exact" || scope === "synonym"
+      ? taiwanStatus(r)
+      : { abundance: [], residency: [] };
   const scopeLabel =
-    scope === "exact"
-      ? "學名相符；文獻描述，非即時調查"
-      : "種層級文獻，非此亞種專屬；不套用稀有度／遷留型態";
+    scope === "exact" || scope === "synonym"
+      ? "有效學名或同階層異名相符；文獻描述，非即時調查"
+      : scope === "historical_reference"
+        ? "臺灣歷史分類文獻參考；不套用稀有度／遷留型態"
+        : "種層級文獻，非此亞種專屬；不套用稀有度／遷留型態";
 
   const parts = [
     habitat.length ? "文獻棲地標籤為" + habitat.join("、") + "。" : "",
@@ -411,9 +379,7 @@ export function deriveMoaEcology(
     features: f,
     diet,
     behavior,
-    description:
-      parts.join("\n") ||
-      "原頁已有文字，但規則尚未識別可安全整理的特徵。請查閱來源。",
+    description: parts.join("\n"),
     retrievedAt: page.retrievedAt,
     soundLinks,
     method: "automatic_rules",

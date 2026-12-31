@@ -60,6 +60,9 @@ export interface TaxonProfile {
   officialName: string;
   alternativeNames: string;
   synonyms: string;
+  speciesScientificName?: string;
+  speciesCommonName?: string;
+  speciesSynonyms?: string;
   taxonomy: Record<string, string>;
   endemic: boolean | null;
   nativeType: string | null;
@@ -70,6 +73,33 @@ export interface TaxonProfile {
   environments: string[];
   updatedAt: string;
   source: string;
+}
+export const ECOLOGY_FIELDS = [
+  "habitat",
+  "abundance",
+  "residency",
+  "elevation",
+  "features",
+  "diet",
+  "behavior",
+  "lifestyle",
+  "trophicNiche",
+  "trophicLevel",
+  "foragingStrata",
+  "measurements",
+  "globalHabitat",
+  "seasonalStatus",
+] as const;
+export type EcologyField = (typeof ECOLOGY_FIELDS)[number];
+export interface FieldProvenance {
+  sourceName: string;
+  sourceUrl: string;
+  sourceScientificName: string;
+  scope: string;
+  method: string;
+  retrievedAt: string;
+  raw?: string;
+  citation?: string;
 }
 export interface EcologyProfile {
   sourceName: string;
@@ -86,7 +116,17 @@ export interface EcologyProfile {
   description: string;
   retrievedAt: string;
   soundLinks: { title: string; url: string; note: string }[];
-  method?: "automatic_rules";
+  method?: "automatic_rules" | "merged_sources";
+  fieldSources?: Partial<
+    Record<EcologyField | "description" | "soundLinks", FieldProvenance>
+  >;
+  lifestyle?: string[];
+  trophicNiche?: string[];
+  trophicLevel?: string[];
+  foragingStrata?: string[];
+  measurements?: string[];
+  globalHabitat?: string[];
+  seasonalStatus?: string[];
   sourceCitation?: string;
 }
 

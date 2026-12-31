@@ -63,7 +63,8 @@ describe("真實資料與候選審核", () => {
     const other = all.find(
       (c) => c.scientificName === "Zosterops japonicus japonicus",
     )!;
-    expect(other.ecology).toBeUndefined();
+    // Species-level references may enrich global traits, but must not supply a local habitat.
+    expect(other.ecology).toBeDefined();
     expect(filterValues(other, "habitat")).toEqual(["未提供"]);
     expect(ecoGroup("鷹形目 · Accipitriformes", "Accipitridae")).toBe("猛禽");
   });

@@ -18,6 +18,8 @@ import {
   observationSource,
   groupSource,
 } from "./sources";
+import { ECOLOGY_FIELDS } from "./types";
+import { ECOLOGY_LABELS } from "./merge-ecology";
 import type { BirdItem, Candidate, SpeciesSelections } from "./types";
 
 export type ExportTable = { headers: string[]; rows: string[][] };
@@ -102,6 +104,13 @@ export function candidateTable(
     "播放錄音來源",
     "圖片授權",
     "播放錄音授權",
+    ...ECOLOGY_FIELDS.flatMap((k) => [
+      ECOLOGY_LABELS[k] + "（整合）",
+      ECOLOGY_LABELS[k] + "來源",
+      ECOLOGY_LABELS[k] + "來源學名",
+      ECOLOGY_LABELS[k] + "適用範圍",
+      ECOLOGY_LABELS[k] + "原始代碼",
+    ]),
   ];
   const rows: string[][] = [];
   for (const i of items) {
@@ -168,9 +177,21 @@ export function candidateTable(
         joined(e?.diet),
         joined(e?.behavior),
         e?.description ?? "",
-        e?.sourceScientificName ?? "",
+        e?.fieldSources
+          ? [
+              ...new Set(
+                Object.values(e.fieldSources).map(
+                  (v) => v.sourceScientificName,
+                ),
+              ),
+            ].join("；")
+          : (e?.sourceScientificName ?? ""),
         e?.scope ?? "",
-        e?.sourceUrl ?? "",
+        e?.fieldSources
+          ? [
+              ...new Set(Object.values(e.fieldSources).map((v) => v.sourceUrl)),
+            ].join("；")
+          : (e?.sourceUrl ?? ""),
         c?.officialAudio?.pageUrl ?? "",
         joined(e?.soundLinks.map((a) => a.url)),
         c?.audio?.pageUrl ?? "",
@@ -194,6 +215,13 @@ export function candidateTable(
         audio?.asset?.pageUrl ?? "",
         photo?.asset?.license ?? "",
         audio?.asset?.license ?? "",
+        ...ECOLOGY_FIELDS.flatMap((k) => [
+          joined(e?.[k]),
+          e?.fieldSources?.[k]?.sourceUrl ?? "",
+          e?.fieldSources?.[k]?.sourceScientificName ?? "",
+          e?.fieldSources?.[k]?.scope ?? "",
+          e?.fieldSources?.[k]?.raw ?? "",
+        ]),
       ]);
     });
   }

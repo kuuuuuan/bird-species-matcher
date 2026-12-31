@@ -60,11 +60,25 @@ for (const i of dataset.items)
       );
       taxonomy[t.rank] =
         (t.common_name_c ? t.common_name_c + " · " : "") + t.simple_name;
+      const species =
+        t.rank === "Species"
+          ? t
+          : [...raw.values()].find(
+              (r) =>
+                r.rank === "Species" &&
+                r.simple_name ===
+                  t.higher_taxa.find((h) => h.rank === "Species")
+                    ?.simple_name &&
+                r.taxon_status === "accepted",
+            );
       c.taxon = {
         nameId: t.name_id ?? null,
         officialName: t.common_name_c || c.commonName,
         alternativeNames: t.alternative_name_c ?? "",
         synonyms: t.synonyms ?? "",
+        speciesScientificName: species?.simple_name,
+        speciesCommonName: species?.common_name_c,
+        speciesSynonyms: species?.synonyms ?? "",
         taxonomy,
         endemic: t.is_endemic ?? null,
         nativeType: t.alien_type ?? null,

@@ -1,6 +1,6 @@
-# 資料來源、自動化方式及實作狀態｜v2.2.0
+# 資料來源、自動化方式及實作狀態｜v2.3.0
 
-本文依實際程式與上傳專案所附資料快照撰寫。已實作程式、快照有結果、實際連線成功是三件不同的事。此次更新 UI／CSV／文件，未重新連線重抓第三方 API。
+本文依實際程式與上傳專案所附資料快照撰寫。已實作程式、快照有結果、實際連線成功是三件不同的事。此次 MOA 使用原始 HTML 快取重跑；EltonTraits 已取回正式資料；TWBF、AVONET 下載仍待完成，三者的執行及驗證狀態以 [UPGRADE-v2.3.md](UPGRADE-v2.3.md) 為準。
 
 ## 一、現行自動化資料來源
 
@@ -13,19 +13,22 @@
 | 法定保育、臺灣紅皮書、IUCN 紅皮書 | TaiCOL | API | 同上 | 保育風險而非常見程度 |
 | 陸域、淡水、半鹹水、海洋 | TaiCOL | API | 同上 | 粗略環境，非詳細生態 |
 | 六大生態類群 | TaiCOL 目／科 | API＋本機規則 | src/ecology.ts、scripts/enrich-official.ts | 科普分類；未能歸類者不強制 |
-| 棲地細分類、海拔 | [農業部農業知識入口網鳥類圖鑑](https://kmweb.moa.gov.tw/theme_list.php?theme=bird_illustration) | **HTML 爬蟲＋規則整理** | scripts/crawl-moa.ts、src/moa.ts | 棲地 41、海拔 34 候選 |
-| 形態、食性、行為 | 農業部鳥類圖鑑 | 爬蟲＋規則整理 | 同上 | 形態 26、食性 2、行為 29 候選 |
-| 臺灣常見程度、遷留型態 | 農業部鳥類圖鑑 | 爬蟲＋規則整理 | 同上 | 各 4 候選；不是觀測次數估算 |
+| 臺灣遷留型態及常見程度（優先） | [2026 臺灣鳥類名錄](https://www.bird.org.tw/download/5698) | XLSX 自動下載與解析 | scripts/fetch-reference.ts、src/reference-traits.ts | 程式已實作；官方 XLSX 待取得驗證 |
+| 功能性狀、全球棲地和形態量測 | [AVONET](https://doi.org/10.6084/m9.figshare.16586228) | XLSX 自動下載與解析 | 同上 | 程式已實作；官方 XLSX 待取得驗證 |
+| 食性、覓食層級與體重 | [EltonTraits](https://esapubs.org/archive/ecol/E095/178/) | TSV 自動下載與解析 | 同上 | 已下載官方資料，61/70 候選匹配 |
+| 棲地細分類、海拔 | [農業部農業知識入口網鳥類圖鑑](https://kmweb.moa.gov.tw/theme_list.php?theme=bird_illustration) | **HTML 爬蟲＋規則整理** | scripts/crawl-moa.ts、src/moa.ts | 棲地 42、海拔 36 候選 |
+| 形態、食性、行為 | 農業部鳥類圖鑑 | 爬蟲＋規則整理 | 同上 | 形態 26、MOA 食性 4、行為 29 候選 |
+| 臺灣常見程度、遷留型態 | 農業部鳥類圖鑑 | 爬蟲＋規則整理 | 同上 | 各 5 候選；不是觀測次數估算 |
 | 生態介紹 | 農業部鳥類圖鑑 | 爬蟲＋規則式摘要 | 同上 | 42 候選，不是 AI 生成或整頁轉載 |
 | 圖鑑選錄鳥鳴／來源頁 | 農業部鳥類圖鑑 | 爬蟲取來源連結 | 同上 | 25 候選有連結；圖鑑連結非必政府自錄 |
-| 圖片、聲音 | [TBIA 臺灣生物多樣性資訊聯盟](https://tbiadata.tw/zh-hant/api/doc) | 公開 V2 occurrence API | scripts/fetch-tbia.ts、src/tbia.ts | 程式已實作，快照 2 error、68 not_checked，無媒體 |
+| 圖片、聲音 | [TBIA 臺灣生物多樣性資訊聯盟](https://tbiadata.tw/zh-hant/api/doc) | 公開 V2 occurrence API | scripts/fetch-tbia.ts、src/tbia.ts | 沿用上傳快照：52 候選有圖片來源連結、40 有鳥鳴來源連結；未新增可直接播放媒體 |
 | 典藏鳥鳴 | [TaiEOL 臺灣生命大百科](https://data.taieol.tw/) | API，需 Token | scripts/fetch-taieol.ts、src/taieol.ts | 已有可執行程式及模擬測試，等待有效 Token；此快照無結果 |
 | 照片備援 | [iNaturalist](https://api.inaturalist.org/v1/docs/) | API | scripts/fetch-media.ts | 45 候選有照片 |
 | 照片／鳥鳴備援 | [Wikimedia Commons](https://www.mediawiki.org/wiki/API:Main_page) | API | scripts/fetch-media.ts | 程式已實作，此快照無實際採用 |
 | 鳥鳴備援 | [Xeno-canto](https://xeno-canto.org/explore/api) | API V3，需 Key | scripts/fetch-media.ts | 62 候選有錄音 |
 | 人工選擇、暫填學名 | 調查者 | 人工確認，非來源知識 | src/storage.ts、src/App.tsx | LocalStorage 和匯出，不冒充 API 結果 |
 
-上述生態覆蓋以 Taxon ID 個數計算，不是已確認物種數。42 個 MOA 成功候選中，資料可能為種層級參考；22 個需要核對圖鑑名稱來源，6 個 no_source。缺值不表示該鳥不存在／沒有該特徵。需要核對的是圖鑑資料匹配，不等同原始觀測的多候選審核。
+上述生態覆蓋以 Taxon ID 個數計算，不是已確認物種數。42 個 MOA 成功候選中，資料可能為種層級參考；19 個已定位但待下載詳細頁（needs_fetch），3 個待核對來源（needs_review），6 個 no_source。缺值不表示該鳥不存在／沒有該特徵。需要核對的是圖鑑資料匹配，不等同原始觀測的多候選審核。
 
 ### 1. TaiCOL（API）
 
@@ -53,7 +56,7 @@ GET https://kmweb.moa.gov.tw/theme_list.php?theme=bird_illustration&page=1&displ
 GET https://kmweb.moa.gov.tw/theme_data.php?theme=bird_illustration&id=5
 ```
 
-以 Node.js fetch 擷取公開 HTML，依索引頁的圖鑑 ID、中文與學名比對，下載對應頁。src/moa.ts 解析形態特徵、棲地與習性、遷留型態、資料出處與聲音欄，使用保守規則整理標籤、分段摘要。優先精確學名及 API 中文名／別名；亞種可用明確同種來源並標示範圍。不使用舊版人工映射。只接受 matchPolicy=api_names_v1 以及 automatic_rules 產物入網頁資料。
+以 Node.js fetch 擷取公開 HTML，依索引頁的圖鑑 ID、中文與學名比對，下載對應頁。src/moa.ts 解析形態特徵、棲地與習性、遷留型態、資料出處與聲音欄，使用保守規則整理標籤、分段摘要。優先精確學名及 API 中文名／別名；亞種可用明確同種來源並標示範圍。不使用舊版人工映射。新版 matchPolicy=api_names_v2 使用同物異名及上層物種資訊；接受已驗證 v1 或 v2 的 automatic_rules 資料。
 
 ```powershell
 npm run crawl:moa
@@ -124,6 +127,11 @@ scripts/fetch-media.ts 紀錄不同媒體來源、作者及授權；快取可重
 ## 三、資料來源稽核方式
 
 - data/api-cache/taicol/：實際 API 快照；data/api-cache/moa/：上傳專案已保留的原始網頁；commons-media.json：國際媒體快取。
-- data/automatic/moa-profiles.json 僅依 matchPolicy=api_names_v1、候選 ID 與學名核對；非人工整理檔。moa-report.csv 和 tbia-report.csv 保留診斷資訊；網站不顯示給一般使用者的空白或錯誤提示，但研究者可查報告。
+- data/automatic/moa-profiles.json 依 matchPolicy=api_names_v1/v2、候選 ID 與學名核對；非人工整理檔。moa-report.csv 和 tbia-report.csv 保留診斷資訊；網站不顯示給一般使用者的空白或錯誤提示，但研究者可查報告。
 - data/official/ 舊版人工檔已不在本專案，不讀取 moa-approved-mappings.json、moa-source-index.json、verified-candidate-names.json、ecology-facts.tsv、extra-ecology.json、domestic-sounds.json。
 - Adapters、爬蟲、API、整合和輸出均在程式碼內；來源網址和取得方式可追溯。規則摘要不等於完整文獻審查，也不保證外部連結仍可用。每筆原始調查名稱仍保存於觀測表，而非由網路取代。
+
+
+## 3. 新增參考資料來源
+
+完整下載連結、名錄縮寫及工作表規格見 [UPGRADE-v2.3.md](UPGRADE-v2.3.md)。EltonTraits 發布頁說明無版權或專有使用限制，仍須引用原研究；體重原始來源另依資料列保留。AVONET / 臺灣名錄需依出版方引用及授權使用。

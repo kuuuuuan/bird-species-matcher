@@ -36,8 +36,8 @@ import { toCsv } from "../src/export";
 const out = "data/automatic/moa-profiles.json";
 
 const results = Object.fromEntries(
-  Object.entries(read<Record<string, MoaResult>>(out, {})).filter(
-    ([, r]) => r.matchPolicy === "api_names_v1",
+  Object.entries(read<Record<string, MoaResult>>(out, {})).filter(([, r]) =>
+    ["api_names_v1", "api_names_v2"].includes(r.matchPolicy),
   ),
 );
 
@@ -62,6 +62,7 @@ async function html(name: string, url: string) {
       existsSync(path) &&
       Date.now() - statSync(path).mtimeMs < 7 * 86400000)
   ) {
+    if (!existsSync(path)) throw Error("MISSING_HTML_CACHE: " + name);
     cacheHits++;
     return {
       text: readFileSync(path, "utf8"),
@@ -107,8 +108,9 @@ for (const c of selected) {
   const base = {
     scientificName: c.scientificName,
     checkedAt: new Date().toISOString(),
-    matchPolicy: "api_names_v1" as const,
+    matchPolicy: "api_names_v2" as const,
   };
+  let selectedEntry: MoaEntry | undefined;
   try {
     if (indexError) throw Error(indexError);
     if (blocked) throw Error("網站拒絕／限流，已停止本次請求");
@@ -124,6 +126,7 @@ for (const c of selected) {
       continue;
     }
     const { entry, scope } = match.match;
+    selectedEntry = entry;
     if (!pages.has(entry.id)) {
       try {
         const x = await html(entry.id + ".html", moaPage(entry.id));
@@ -150,8 +153,9 @@ for (const c of selected) {
 
     results[c.taxonId] = {
       ...base,
-      status: "error",
+      status: reason.includes("MISSING_HTML_CACHE") ? "needs_fetch" : "error",
       reason,
+      review: selectedEntry ? [selectedEntry] : undefined,
     };
   }
   console.log(c.taxonId, c.scientificName, results[c.taxonId].status);
@@ -203,7 +207,9 @@ console.log(
 );
 if (
   indexError ||
-  selected.some((c) => ["error", "stale"].includes(results[c.taxonId]?.status))
+  selected.some((c) =>
+    ["error", "stale", "needs_fetch"].includes(results[c.taxonId]?.status),
+  )
 )
   process.exitCode = 2;
 
@@ -213,12 +219,17 @@ const valid = all.map((c) =>
     : undefined,
 );
 console.table(
-  ["automatic_rules", "needs_review", "no_source", "error", "not_checked"].map(
-    (status) => ({
-      狀態: status,
-      數量: valid.filter((r) => (r?.status ?? "not_checked") === status).length,
-    }),
-  ),
+  [
+    "automatic_rules",
+    "needs_review",
+    "no_source",
+    "needs_fetch",
+    "error",
+    "not_checked",
+  ].map((status) => ({
+    狀態: status,
+    數量: valid.filter((r) => (r?.status ?? "not_checked") === status).length,
+  })),
 );
 const profiles = valid
   .filter((r) => r?.status === "automatic_rules")

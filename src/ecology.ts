@@ -24,6 +24,8 @@ export const ECO_GROUPS = [
   "鳴禽",
   "其他／未歸類",
 ];
+
+// Map taxonomic groups to the site's educational ecological categories.
 export function ecoGroup(order: string, family: string): string {
   if (/Passeriformes/.test(order)) return "鳴禽";
   if (/Accipitriformes|Falconiformes|Strigiformes/.test(order)) return "猛禽";
@@ -80,12 +82,17 @@ export function rankLabel(rank: string): string {
     )[rank] ?? rank
   );
 }
+
+// Combine the readable trait fields used by the "other traits" filter.
 export function allTraits(c: Candidate): string[] {
   return [
     ...(c.ecology?.features ?? []),
-    ...(c.ecology?.diet ?? []),
+    ...(c.ecology?.diet ?? []).map((v) => v.replace(/（[^）]+）$/, "")),
     ...(c.ecology?.behavior ?? []),
     ...(c.ecology?.elevation ?? []),
+    ...(c.ecology?.foragingStrata ?? []).map((v) =>
+      v.replace(/（[^）]+）$/, ""),
+    ),
     ...(c.taxon?.environments ?? []),
   ];
 }
@@ -102,16 +109,26 @@ export type FilterKey =
   | "trait"
   | "sound"
   | "rank"
+  | "lifestyle"
+  | "trophicNiche"
+  | "trophicLevel"
+  | "globalHabitat"
+  | "foragingStrata"
   | "source"
   | "redlist"
   | "iucn";
 export const FILTER_LABELS: Record<FilterKey, string> = {
   habitat: "棲地",
-  group: "六大生態類群",
-  endemic: "特有性",
-  abundance: "在臺常見程度（文獻）",
-  residency: "遷留型態",
+  lifestyle: "主要生活型態",
   origin: "原生性",
+  endemic: "特有性",
+  abundance: "在臺常見程度",
+  residency: "遷留型態",
+  group: "六大生態類群",
+  trophicLevel: "營養階層",
+  globalHabitat: "全球主要棲地",
+  foragingStrata: "覓食層級",
+  trophicNiche: "營養生態位",
   family: "科",
   order: "目",
   protected: "法定保育",
@@ -122,6 +139,8 @@ export const FILTER_LABELS: Record<FilterKey, string> = {
   redlist: "臺灣紅皮書",
   iucn: "IUCN 紅皮書",
 };
+
+// Resolve one candidate into values for the selected catalog filter.
 export function filterValues(c: Candidate, key: FilterKey): string[] {
   const e = c.ecology;
   switch (key) {
@@ -139,7 +158,9 @@ export function filterValues(c: Candidate, key: FilterKey): string[] {
     case "endemic":
       return [endemicLabel(c)];
     case "abundance":
-      return e?.abundance.length ? e.abundance : ["未提供"];
+      return e?.abundance.length
+        ? [...new Set(e.abundance.map((v) => (v === "常見" ? "普遍" : v)))]
+        : ["未提供"];
     case "residency":
       return e?.residency.length ? e.residency : ["未提供"];
     case "origin":
@@ -181,8 +202,18 @@ export function filterValues(c: Candidate, key: FilterKey): string[] {
       return [c.taxon?.redlist || "未提供"];
     case "iucn":
       return [c.taxon?.iucn || "未提供"];
+    case "lifestyle":
+    case "trophicNiche":
+    case "trophicLevel":
+    case "globalHabitat":
+    case "foragingStrata":
+      return e?.[key]?.length
+        ? e[key]!.map((v) => v.replace(/（[^）]+）$/, ""))
+        : ["未提供"];
     case "source":
-      return [e?.sourceName || "尚無生態文獻"];
+      return e?.fieldSources
+        ? [...new Set(Object.values(e.fieldSources).map((x) => x.sourceName))]
+        : [e?.sourceName || "尚無生態文獻"];
   }
 }
 
@@ -194,6 +225,8 @@ const missingValues = new Set([
   "TaiCOL 未列等級",
   "其他／未歸類",
 ]);
+
+// Expose only filters that contain usable values in the current dataset.
 export function filterOptions(
   candidates: Candidate[],
 ): Record<FilterKey, string[]> {

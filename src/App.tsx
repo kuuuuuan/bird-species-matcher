@@ -38,6 +38,8 @@ import {
   observationSource,
   type Source,
 } from "./sources";
+import { ECOLOGY_FIELDS } from "./types";
+import { ECOLOGY_LABELS } from "./merge-ecology";
 import { BRANDING } from "./branding";
 import type {
   BirdItem,
@@ -222,8 +224,7 @@ function BirdCard({
     e = c.ecology,
     photo = imageChoice(c),
     audio = audioChoice(c);
-  const tax = taxonomySource(c),
-    eco = ecologySource(c);
+  const tax = taxonomySource(c);
   const facts: Fact[] = [
     { label: "特有性", value: endemicLabel(c), source: tax },
     { label: "原生性", value: nativeLabel(c), source: tax },
@@ -267,18 +268,14 @@ function BirdCard({
       source: tax,
     },
   ].filter((f) => shown(f.value));
-  const ecologyFields: { label: string; values: string[] }[] = e
-    ? [
-        { label: "棲地", values: e.habitat },
-        { label: "遷留型態", values: e.residency },
-        { label: "在臺常見程度（文獻）", values: e.abundance },
-        { label: "食性", values: e.diet },
-        { label: "海拔", values: e.elevation },
-        { label: "行為", values: e.behavior },
-        { label: "形態", values: e.features },
-      ]
-        .map((f) => ({ ...f, values: (f.values ?? []).filter(shown) }))
-        .filter((f) => f.values.length)
+  const ecologyFields = e
+    ? ECOLOGY_FIELDS.map((key) => ({
+        key,
+        label: ECOLOGY_LABELS[key],
+        values: (e[key] ?? []).filter(shown),
+        source: ecologySource(c, key),
+        provenance: e.fieldSources?.[key],
+      })).filter((f) => f.values.length)
     : [];
   const environment = (t?.environments ?? []).filter(shown);
   const audioLinks = (e?.soundLinks ?? []).filter((a) => a.url);
@@ -335,32 +332,25 @@ function BirdCard({
           </div>
         )}
         <Facts facts={facts} />
-        {e && (ecologyFields.length > 0 || shown(e.description)) && (
-          <>
-            <h3>生態與棲息</h3>
-            {shown(e.description) && (
-              <div>
-                <p className="description">{e.description}</p>
-                <Attribution source={eco} />
+        {/* Displays ecological traits with individual source attribution. */}
+        {ecologyFields.length > 0 && (
+          <div className="ecology-fields">
+            {ecologyFields.map((f) => (
+              <div key={f.label}>
+                <strong>{f.label}</strong>
+                <Tags values={f.values} />
+                <Attribution source={f.source} />
+                {f.provenance && (
+                  <small className="source-note">
+                    {f.provenance.sourceScientificName} · {f.provenance.scope}
+                    {f.key === "seasonalStatus" && f.provenance.raw
+                      ? "；原始代碼：" + f.provenance.raw
+                      : ""}
+                  </small>
+                )}
               </div>
-            )}
-            <div className="ecology-fields">
-              {ecologyFields.map((f) => (
-                <div key={f.label}>
-                  <strong>{f.label}</strong>
-                  <Tags values={f.values} />
-                  <Attribution source={eco} />
-                </div>
-              ))}
-            </div>
-            {(e.sourceScientificName || e.scope) && (
-              <div className="source-note">
-                來源學名與適用範圍：
-                {[e.sourceScientificName, e.scope].filter(Boolean).join("；")}
-                <Attribution source={eco} />
-              </div>
-            )}
-          </>
+            ))}
+          </div>
         )}
         {(taxonomy.length > 0 || environment.length > 0) && (
           <details>
@@ -400,7 +390,7 @@ function BirdCard({
                   {a.title} ↗
                 </a>
                 <small>{a.note}</small>
-                <Attribution source={eco} />
+                <Attribution source={ecologySource(c, "soundLinks")} />
               </div>
             ))}
           </>
